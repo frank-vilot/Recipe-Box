@@ -96,6 +96,17 @@ mmr_rerank <- function(cand_idx, scores, M, k = 5, lambda = 1) {
 #' Map the 0-1 "Adventurousness" slider to the MMR lambda.
 adventure_to_lambda <- function(a) 1 - 0.7 * min(max(a, 0), 1)
 
+#' Spellings that should find each other in search.
+SEARCH_SYNONYMS <- list(
+  c("barbecue", "barbeque", "bbq", "bar-b-q"),
+  c("chili", "chilli", "chile"),
+  c("doughnut", "donut"),
+  c("yogurt", "yoghurt"),
+  c("macaroni", "mac"),
+  c("hamburger", "burger"),
+  c("kabob", "kebab", "kebob")
+)
+
 #' Which recipes match a search like "banana pancakes"?
 #' Every word must appear in the recipe name (or, if no name matches, in its
 #' ingredients). Plurals match singulars ("pancakes" finds "pancake").
@@ -105,7 +116,12 @@ search_corpus <- function(corpus, query) {
   if (!nzchar(q)) return(rep(TRUE, nrow(corpus)))
   words <- strsplit(q, "\\s+")[[1]]
   stems <- ifelse(nchar(words) > 3, sub("(es|s)$", "", words), words)
-  patterns <- paste0("\\b", stems)
+  # spelling variants count as the same word ("barbeque" finds "barbecue" and "BBQ")
+  patterns <- vapply(stems, function(st) {
+    hit <- vapply(SEARCH_SYNONYMS, function(group) any(startsWith(group, st) | startsWith(st, group)), logical(1))
+    alts <- if (any(hit)) unique(c(st, unlist(SEARCH_SYNONYMS[hit]))) else st
+    paste0("\\b(", paste(alts, collapse = "|"), ")")
+  }, character(1))
   name <- tolower(corpus$name)
   hit <- Reduce(`&`, lapply(patterns, function(p) grepl(p, name, perl = TRUE)))
   if (!any(hit)) {

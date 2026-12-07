@@ -297,8 +297,12 @@ server <- function(input, output, session) {
     top <- res[1, ]
     cold <- isTRUE(attr(res, "cold_start"))
     q <- trimws(isolate(input$query) %||% "")
-    search_note <- if (nzchar(q)) div(class = "alert alert-light border small py-2 mb-3",
-      sprintf("Showing %s recipes, ranked by your taste. Clear the search box to see all picks.", htmltools::htmlEscape(q)))
+    n_wanted <- isolate(input$n_picks)
+    few <- nrow(res) < n_wanted
+    search_note <- if (nzchar(q) || few) div(class = "alert alert-light border small py-2 mb-3",
+      if (nzchar(q)) sprintf("Showing %s recipes, ranked by your taste. Clear the search box to see all picks. ", htmltools::htmlEscape(q)),
+      if (few) sprintf("Only %d recipe%s matched all your filters (you asked for %d). To see more, raise the max time or cost, remove a diet filter, or try a simpler search word.",
+                       nrow(res), if (nrow(res) == 1) "" else "s", n_wanted))
     tagList(search_note, layout_columns(
       col_widths = c(6, 3, 3),
       value_box(

@@ -15,7 +15,7 @@ Live app: https://frank-vilot.shinyapps.io/recipe-box/
 1. Each recipe becomes a vector of its ingredients, weighted by **TF-IDF** so defining ingredients (garam masala) count more than common ones (salt).
 2. Your **taste profile** is the rating-weighted average of the recipes in your box (5 stars count most; 1 and 2 stars are ignored).
 3. Every library recipe is scored by **cosine similarity** to your profile (the match %). The ranking blends that similarity with **popularity** (log number of Food.com ratings). The popularity weight is tuned on an earlier time period and capped at 0.7, so your own taste always counts for at least 30%.
-4. Filters: an optional **search** ("pancakes" returns pancake recipes ranked by your taste), meal type, diet, max cost per serving and max time.
+4. Filters: an optional **search** ("pancakes" returns pancake recipes ranked by your taste; spelling variants like barbeque, barbecue and BBQ match each other), meal type, diet, max cost per serving and max time.
 5. **Maximal marginal relevance (MMR)** chooses the final list so it isn't five versions of one dish. The Adventurousness slider sets the trade-off.
 6. Each pick's reason is computed: your most similar saved recipe plus the ingredients that contribute most to the match. If an Anthropic API key is set, Claude rewrites that reason as one sentence, extracts recipes from messy pasted text, and picks a meal type for recipes you add. **The LLM never chooses which recipes to recommend.**
 
@@ -62,7 +62,7 @@ R/                       all computation, as plain tested functions
   validate.R             hold-out evaluation
 data-raw/build_all.R     rebuilds every file in data/ from scratch
 data-raw/price_rules.csv ingredient -> BLS series map with typical amounts
-tests/testthat/          16 tests
+tests/testthat/          17 tests
 deploy.R                 deploy to shinyapps.io
 ```
 

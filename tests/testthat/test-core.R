@@ -200,3 +200,12 @@ test_that("search finds dishes by name, handles plurals, and explains no-match",
   expect_equal(nrow(none), 0)
   expect_match(attr(none, "message"), "lasagna")
 })
+
+test_that("search treats spelling variants as the same word", {
+  corp <- make_corpus()
+  corp$name <- c("Barbecue Chicken", "BBQ Ribs", "Barbeque Eggs", "Chili Dogs", "Chilli Con Carne", "Plain Cake")
+  expect_equal(which(search_corpus(corp, "barbeque")), 1:3)
+  expect_equal(which(search_corpus(corp, "bbq")), 1:3)
+  expect_equal(which(search_corpus(corp, "chili")), 4:5)
+  expect_equal(which(search_corpus(corp, "cake")), 6)
+})
