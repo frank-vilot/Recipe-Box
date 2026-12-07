@@ -1,0 +1,20 @@
+# Secrets: never commit
+.Renviron
+.Renviron.*
+rsconnect/
+
+# Raw downloads (rebuild with data-raw/build_all.R)
+data-raw/RAW_recipes.csv
+data-raw/RAW_interactions.csv
+data-raw/*.zip
+
+# Derived data built from Food.com (rebuild with data-raw/build_all.R)
+data/*.rds
+
+# R / RStudio
+.Rhistory
+.RData
+.Rproj.user/
+renv/library/
+renv/staging/
+renv/local/

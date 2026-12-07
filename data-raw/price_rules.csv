@@ -1,0 +1,18 @@
+pattern,exclude,series_id,item,unit,amt_low,amt_high
+\bchicken breasts?\b,,APU0000FF1101,"Chicken breast, boneless",lb,1,2
+\bchicken\b,broth|stock|bouillon|soup|seasoning|gravy,APU0000706111,"Chicken, fresh, whole",lb,1.5,3
+\bground beef\b|\bhamburger\b|\blean ground beef\b,,APU0000703112,"Ground beef, 100% beef",lb,1,1.5
+\bbacon\b,bits|grease|drippings,APU0000704111,"Bacon, sliced",lb,0.25,0.5
+\beggs?\b|\begg (whites?|yolks?)\b,eggplant|noodle|substitute|roll,APU0000708111,"Eggs, grade A, large",dozen,0.167,0.333
+\bmilk\b,coconut|almond|soy|oat|rice|buttermilk|condensed|evaporated|powdered|chocolate,APU0000709112,"Milk, fresh, whole",gallon,0.0625,0.125
+\bcheddar\b|\bcheese\b,cream cheese|cottage|parmesan|ricotta|feta|blue cheese|goat,APU0000710212,"Cheddar cheese",lb,0.2,0.5
+\bbutter\b,peanut|almond|apple|cocoa|buttermilk|butternut|cashew|flavored,APU0000FS1101,"Butter, stick",lb,0.06,0.25
+\bflour\b,rice flour|almond|coconut|corn flour|chickpea|tortilla,APU0000701111,"Flour, white, all purpose",lb,0.25,0.75
+\brice\b,vinegar|flour|noodle|wine|paper|krispies|milk|cake,APU0000701312,"Rice, white, long grain",lb,0.4,0.8
+\bspaghetti\b|\bmacaroni\b|\bpasta\b|\bpenne\b|\bnoodles?\b|\bfettuccine\b|\blinguine\b|\brotini\b,sauce|rice noodle,APU0000701322,Spaghetti and macaroni,lb,0.5,1
+\bsugar\b,powdered|confectioners|substitute|splenda,APU0000715211,"Sugar, white",lb,0.1,0.5
+\btomato(es)?\b,sauce|paste|ketchup|soup|juice|canned|diced tomatoes|crushed|puree|sun-dried|salsa|stewed,APU0000712311,"Tomatoes, field grown",lb,0.5,1.5
+\bpotato(es)?\b,sweet|chips|flakes|starch|tots|hash brown,APU0000712112,"Potatoes, white",lb,1,2
+\bbananas?\b,chips|pepper,APU0000711211,Bananas,lb,0.5,1
+\blettuce\b|\biceberg\b|\bromaine\b,,APU0000712211,"Lettuce, iceberg",lb,0.5,1
+\bapples?\b,juice|cider|vinegar|sauce|butter|pie filling,APU0000711111,"Apples, red delicious",lb,0.5,1.5
