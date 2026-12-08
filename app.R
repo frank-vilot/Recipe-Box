@@ -24,6 +24,16 @@ theme <- bs_theme(version = 5, primary = "#0072B2", secondary = "#5A6470",
 tip <- function(label, text) {
   tagList(label, " ", tooltip(span("ⓘ", class = "text-muted", style = "cursor:help;"), text))
 }
+# Email and text links for one recipe (text links open the messaging app on phones)
+share_links <- function(name, url) {
+  body <- utils::URLencode(sprintf("I think you'd like this recipe: %s %s", name, url), reserved = TRUE)
+  subj <- utils::URLencode(paste("Recipe:", name), reserved = TRUE)
+  div(class = "small mt-2 pt-2 border-top",
+      "Send it: ",
+      tags$a(href = paste0("mailto:?subject=", subj, "&body=", body), "Email"), " · ",
+      tags$a(href = paste0("sms:?&body=", body), "Text"), " · ",
+      tags$a(href = url, target = "_blank", "Open recipe"))
+}
 meal_badge <- function(type) {
   span(class = "badge text-bg-light border",
        span(style = sprintf("color:%s;", MEAL_COLORS[[type]]), "■"), " ", type)
@@ -36,7 +46,7 @@ picks_tab <- nav_panel(
   layout_sidebar(
     sidebar = sidebar(
       width = 290, title = "Your filters",
-      textInput("query", tip("What do you want to make?", "Optional. Type a dish or ingredient, like pancakes or banana bread. Results are ranked by your taste and still follow your other filters, including meal type."),
+      textInput("query", tip("What do you want to make?", "Optional. Searches your recommendations for a dish or ingredient, like pancakes or banana bread. Results are ranked by your taste and follow your other filters. To add one specific recipe to your box, use My Recipe Box instead."),
                 placeholder = "e.g. pancakes, chili, banana bread"),
       selectizeInput("meal", tip("Meal type", "Leave empty to allow any meal type."),
                      choices = setdiff(MEAL_TYPES, "Other"), selected = "Main", multiple = TRUE,
@@ -47,8 +57,10 @@ picks_tab <- nav_panel(
       sliderInput("max_cost", tip("Max cost per serving ($)", "Estimated from U.S. average grocery prices (BLS). Compared with the middle of each recipe's cost range."),
                   min = 1, max = 15, value = 8, step = 0.5, pre = "$", ticks = FALSE),
       sliderInput("max_minutes", "Max total time (minutes)", min = 10, max = 180, value = 90, step = 5),
-      sliderInput("adventure", tip("Adventurousness", "0 = the closest matches to what you saved. Higher = more variety between picks."),
-                  min = 0, max = 1, value = 0.3, step = 0.1),
+      sliderInput("adventure", tip("Adventurousness (variety between picks)", "Low = picks that all closely match what you saved. High = picks that differ more from each other, so you see different kinds of dishes."),
+                  min = 0, max = 1, value = 0.3, step = 0.1, ticks = FALSE),
+      div(class = "d-flex justify-content-between small text-muted mt-n2 mb-3",
+          span("Similar picks"), span("More variety")),
       sliderInput("n_picks", "Number of picks", min = 3, max = 8, value = 5),
       actionButton("go", "Get recommendations", class = "btn-primary w-100", icon = icon("wand-magic-sparkles")),
       uiOutput("stale_note")
@@ -85,8 +97,8 @@ box_tab <- nav_panel(
                   textAreaInput("paste", "Title on the first line, then one ingredient per line", rows = 8,
                                 placeholder = "Weeknight Chili\n1 lb ground beef\n1 onion, chopped\n2 cans kidney beans\n..."),
                   actionButton("add_text", "Save recipe", class = "btn-primary", icon = icon("paste"))),
-        nav_panel("Food.com library",
-                  selectizeInput("lib_pick", "Search recipes by name", choices = NULL,
+        nav_panel("Find a recipe to save",
+                  selectizeInput("lib_pick", "Search the Food.com library for a specific recipe to add to your box", choices = NULL,
                                  options = list(placeholder = "Type a recipe name")),
                   actionButton("add_lib", "Save recipe", class = "btn-primary", icon = icon("plus")))
       ),
@@ -122,19 +134,19 @@ why_tab <- nav_panel(
   layout_columns(
     col_widths = c(6, 6),
     card(
-      card_header("What a pick shares with your box"),
+      card_header("Ingredients this pick shares with your box"),
       selectInput("why_pick", "Pick", choices = NULL),
       plotlyOutput("contrib_plot", height = "320px"),
       p(class = "small text-muted",
-        "Each bar is one ingredient's share of the match score. The bars add up to the cosine similarity",
-        "between the pick and your taste profile. Common ingredients like salt count for little (TF-IDF weighting).")
+        "Longer bars are the ingredients that make this pick most like what you saved. Rare ingredients count more",
+        "than common ones like salt. Together the bars add up to the ingredient match %.")
     ),
     card(
-      card_header("Your taste map"),
+      card_header("How this week's picks compare to your saved recipes"),
       plotlyOutput("taste_map", height = "380px"),
       p(class = "small text-muted",
-        "Each point is a recipe, placed by its ingredients (first two principal components of the TF-IDF vectors).",
-        "Circles are recipes you saved; diamonds are this week's picks. Hover for names.")
+        "Recipes with similar ingredients sit close together. Circles are recipes you saved; diamonds are this week's picks.",
+        "Hover a point to see its name. (Method: the two main patterns in the ingredient data, found with principal component analysis.)")
     )
   )
 )
@@ -145,7 +157,8 @@ share_tab <- nav_panel(
     col_widths = c(6, 6),
     card(
       card_header("Share link"),
-      p("Anyone with this link can open a copy of your box. Recipes you pasted as text are not in the link; share those as PDF cards."),
+      p("Anyone with this link can open a copy of your box. Recipes you pasted as text are not in the link; share those as PDF cards.",
+        "To send a single pick, use the Email or Text links on its card."),
       verbatimTextOutput("share_link"),
       p(class = "small text-muted", "Select the link and copy it.")
     ),
@@ -312,9 +325,9 @@ server <- function(input, output, session) {
         p(top$reason), theme = "primary"
       ),
       value_box(
-        title = tip("Match with your box", "Cosine similarity between this recipe's ingredients and your taste profile, from 0% to 100%. Picks are ranked by a blend of this and popularity."),
+        title = tip("Ingredient match with your box", "How much this recipe's ingredients overlap with the recipes you saved, from 0% to 100% (cosine similarity). It is not a prediction of how much you'll enjoy it. Picks are ranked by a blend of this and popularity."),
         value = if (cold) "n/a" else sprintf("%d%%", round(100 * top$match)),
-        p(sprintf("%d recipes in your box", nrow(picks()$box)))
+        p(sprintf("Ingredient overlap with the %d recipes in your box, not a rating", nrow(picks()$box)))
       ),
       value_box(
         title = tip("Est. cost per serving", "Range from U.S. average prices (BLS via FRED) and typical amounts, assuming 4 servings."),
@@ -335,11 +348,12 @@ server <- function(input, output, session) {
                     meal_badge(r$meal_type)),
         p(class = "small", r$reason),
         tags$ul(class = "list-unstyled small mb-0",
-                tags$li(strong("Match: "), if (is.na(r$match)) "popular pick" else sprintf("%d%%", round(100 * r$match))),
+                tags$li(strong("Ingredient match: "), if (is.na(r$match)) "popular pick" else sprintf("%d%%", round(100 * r$match))),
                 tags$li(strong("Cost per serving: "), fmt_cost_range(r$cost_low, r$cost_high)),
                 tags$li(strong("Calories: "), sprintf("%s kcal per serving", r$calories)),
                 tags$li(strong("Time: "), sprintf("%s min", r$minutes)),
-                tags$li(strong("Food.com rating: "), sprintf("%.1f of 5 (%d ratings)", r$avg_rating, as.integer(r$n_ratings))))
+                tags$li(strong("Food.com rating: "), sprintf("%.1f of 5 (%d ratings)", r$avg_rating, as.integer(r$n_ratings)))),
+        share_links(r$name, food_com_url(r$id, r$name))
       )
     })
     do.call(layout_column_wrap, c(list(width = "250px", fill = FALSE), cards))
@@ -636,7 +650,7 @@ server <- function(input, output, session) {
       ),
       h4("Assumptions and limitations"),
       tags$ul(
-        tags$li("Cost per serving is a rough range: U.S. city averages, typical amounts per ingredient, 4 servings per Food.com recipe, and a $0.15 to $0.75 placeholder for ingredients BLS doesn't price."),
+        tags$li("Cost per serving is a rough range: U.S. city averages, typical amounts per ingredient, 4 servings per Food.com recipe, and a $0.15 to $0.75 placeholder for ingredients BLS doesn't price. It assumes you buy every ingredient, so groceries you already have aren't subtracted."),
         tags$li("Diet labels are estimated from ingredient names. They are not allergy-safe. Always check labels."),
         tags$li("Calories come from Food.com and are per serving. This app is not nutrition or medical advice."),
         tags$li("Food.com data ends in 2018, and its ratings lean heavily toward 4 and 5 stars."),
