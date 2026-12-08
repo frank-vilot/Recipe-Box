@@ -36,7 +36,7 @@ picks_tab <- nav_panel(
   layout_sidebar(
     sidebar = sidebar(
       width = 290, title = "Your filters",
-      textInput("query", tip("What do you want to make?", "Optional. Type a dish or ingredient, like pancakes or banana bread. Results are still ranked by your taste. Meal type is ignored while searching."),
+      textInput("query", tip("What do you want to make?", "Optional. Type a dish or ingredient, like pancakes or banana bread. Results are ranked by your taste and still follow your other filters, including meal type."),
                 placeholder = "e.g. pancakes, chili, banana bread"),
       selectizeInput("meal", tip("Meal type", "Leave empty to allow any meal type."),
                      choices = setdiff(MEAL_TYPES, "Other"), selected = "Main", multiple = TRUE,
@@ -254,7 +254,7 @@ server <- function(input, output, session) {
     withProgress(message = "Finding recipes you'll like", value = 0.2, {
       q <- trimws(input$query %||% "")
       res <- recommend(corpus, M, prof, exclude_ids = box_ids(),
-                       meal_types = if (nzchar(q)) NULL else input$meal, diet = input$diet,
+                       meal_types = input$meal, diet = input$diet,
                        query = q,
                        max_cost = input$max_cost, max_minutes = input$max_minutes,
                        k = input$n_picks, adventurousness = input$adventure,

@@ -146,12 +146,14 @@ filter_corpus <- function(corpus, meal_types = NULL, diet = NULL,
 
 #' Which single filter removes the most recipes? Used to suggest what to loosen.
 explain_empty <- function(corpus, meal_types, diet, max_cost, max_minutes, query = NULL) {
-  if (!any(search_corpus(corpus, query))) return("search")
+  base <- search_corpus(corpus, query)
+  if (!any(base)) return("search")
+  # among recipes that match the search, which single filter removes the most?
   n_pass <- c(
-    "meal type" = sum(filter_corpus(corpus, meal_types = meal_types)),
-    "diet" = sum(filter_corpus(corpus, diet = diet)),
-    "max cost per serving" = sum(filter_corpus(corpus, max_cost = max_cost)),
-    "max total time" = sum(filter_corpus(corpus, max_minutes = max_minutes))
+    "meal type" = sum(base & filter_corpus(corpus, meal_types = meal_types)),
+    "diet" = sum(base & filter_corpus(corpus, diet = diet)),
+    "max cost per serving" = sum(base & filter_corpus(corpus, max_cost = max_cost)),
+    "max total time" = sum(base & filter_corpus(corpus, max_minutes = max_minutes))
   )
   names(which.min(n_pass))
 }
@@ -191,7 +193,8 @@ recommend <- function(corpus, M, profile, exclude_ids = integer(0),
     attr(out, "message") <- if (culprit == "search") {
       sprintf("No recipes in the library match \"%s\". Try a simpler word, such as \"pancake\" or \"chili\".", query)
     } else {
-      paste0("No recipes match all your filters. Try loosening the ", culprit, " filter.")
+      what <- if (nzchar(trimws(query %||% ""))) sprintf("\"%s\" recipes", trimws(query)) else "recipes"
+      paste0("No ", what, " match all your filters. Try loosening the ", culprit, " filter.")
     }
     return(out)
   }

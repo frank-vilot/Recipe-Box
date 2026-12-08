@@ -209,3 +209,16 @@ test_that("search treats spelling variants as the same word", {
   expect_equal(which(search_corpus(corp, "chili")), 4:5)
   expect_equal(which(search_corpus(corp, "cake")), 6)
 })
+
+test_that("search respects meal type and explains which filter to loosen", {
+  corp <- make_corpus()
+  corp$name <- c("Pancake Stack", "Banana Pancakes", "Bbq Chili", "Bbq Beans", "Bbq Sauce", "Pancake Cake")
+  corp$meal_type <- c("Breakfast", "Breakfast", "Main", "Main", "Other", "Dessert")
+  tf <- build_tfidf(corp$ingredients, vocab)
+  res <- recommend(corp, tf$M, NULL, query = "barbeque", meal_types = "Main", k = 5)
+  expect_true(all(res$meal_type == "Main"))
+  expect_false("Bbq Sauce" %in% res$name)
+  none <- recommend(corp, tf$M, NULL, query = "pancakes", meal_types = "Main", k = 5)
+  expect_equal(nrow(none), 0)
+  expect_match(attr(none, "message"), "\"pancakes\" recipes.*meal type")
+})
